@@ -1,10 +1,43 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
 
-from .models import Employee
+from .models import Employee, EmployeeSkill, Skill
+
+
+class EmployeeInline(admin.StackedInline):
+    model = Employee
+    fields = ('patronymic', 'gender', 'email', 'position', 'workplace', 'description')
+    extra = 0
+
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class UserWithEmployeeAdmin(UserAdmin):
+    inlines = [EmployeeInline]
+
+
+class EmployeeSkillInline(admin.TabularInline):
+    model = EmployeeSkill
+    extra = 0
 
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ('full_name', 'email', 'position', 'workplace')
-    search_fields = ('full_name', 'email', 'position')
-    list_select_related = ('workplace',)
+    list_display = ('__str__', 'email', 'position', 'workplace')
+    search_fields = ('full_name', 'user__first_name', 'user__last_name', 'patronymic', 'email', 'position')
+    list_select_related = ('user', 'workplace')
+    inlines = [EmployeeSkillInline]
+
+
+@admin.register(Skill)
+class SkillAdmin(admin.ModelAdmin):
+    search_fields = ('name',)
+
+
+@admin.register(EmployeeSkill)
+class EmployeeSkillAdmin(admin.ModelAdmin):
+    list_display = ('employee', 'skill', 'level')
+    list_select_related = ('employee__user', 'skill')
