@@ -25,6 +25,7 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('employees/', views.employee_list, name='employee_list'),
     path('employees/<int:pk>/', views.employee_detail, name='employee_detail'),
+    path('employees/<int:pk>/cover/', views.employee_cover, name='employee_cover'),
     path(f'{settings.MEDIA_URL.strip("/")}/<path:name>', views.employee_photo, name='employee_photo'),
     path('accounts/login/', auth_views.LoginView.as_view(), name='login'),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),

@@ -3,7 +3,12 @@
 {% block content %}
     <a class="back" href="{% url 'employee_list' %}">← К списку сотрудников</a>
     <h1>{{ employee }}</h1>
+    {% if cover %}
+        <img class="profile-cover" src="{{ cover.image.url }}" alt="Фото {{ employee }}">
+    {% endif %}
     <p>Пол <strong>{{ employee.get_gender_display|default:'Не указан' }}</strong></p>
+    <p>Стаж в днях <strong>{{ employee.tenure_days|default_if_none:'Не указан' }}</strong></p>
+    <p>Номер стола <strong>{{ employee.workplace.desk_number|default:'Не назначен' }}</strong></p>
     <section class="section" aria-labelledby="skills-heading">
         <h2 id="skills-heading">Навыки</h2>
         {% if employee.employeeskill_set.all %}
@@ -16,11 +21,11 @@
             <p class="muted">Навыки пока не указаны</p>
         {% endif %}
     </section>
-    {% if employee.photos.all %}
+    {% if gallery %}
         <section class="section" aria-labelledby="photos-heading">
             <h2 id="photos-heading">Фотографии</h2>
             <div class="gallery">
-                {% for photo in employee.photos.all %}
+                {% for photo in gallery %}
                     <a href="{{ photo.image.url }}">
                         <img src="{{ photo.image.url }}" alt="{{ employee }} фото {{ photo.position }}" loading="lazy">
                     </a>

@@ -7,7 +7,7 @@ from .models import Employee, EmployeePhoto, EmployeeSkill, Skill
 
 class EmployeeInline(admin.StackedInline):
     model = Employee
-    fields = ('patronymic', 'gender', 'email', 'position', 'workplace', 'description')
+    fields = ('patronymic', 'gender', 'email', 'position', 'hired_on', 'workplace', 'description')
     extra = 0
 
 
@@ -31,7 +31,7 @@ class EmployeePhotoInline(admin.TabularInline):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ('__str__', 'email', 'position', 'workplace')
+    list_display = ('__str__', 'email', 'position', 'hired_on', 'workplace')
     search_fields = ('full_name', 'user__first_name', 'user__last_name', 'patronymic', 'email', 'position')
     list_select_related = ('user', 'workplace')
     inlines = [EmployeeSkillInline, EmployeePhotoInline]

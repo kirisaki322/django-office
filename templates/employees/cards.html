@@ -1,7 +1,11 @@
 <div class="cards">
     {% for employee in employees %}
         <a class="employee-card" href="{% url 'employee_detail' employee.pk %}">
+            {% if employee.cover_photos %}
+                <img class="card-photo" src="{% url 'employee_cover' employee.pk %}" alt="" loading="lazy">
+            {% endif %}
             <strong>{{ employee }}</strong>
+            <span class="muted">Стаж в днях {{ employee.tenure_days|default_if_none:'не указан' }}</span>
             <span class="skills">
                 {% for skill in employee.skills.all %}
                     <span class="skill">{{ skill }}</span>
@@ -11,6 +15,6 @@
             </span>
         </a>
     {% empty %}
-        <p class="muted">Сотрудники пока не добавлены</p>
+        <p class="muted">{{ empty_message|default:'Сотрудники пока не добавлены' }}</p>
     {% endfor %}
 </div>

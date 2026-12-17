@@ -3,4 +3,15 @@
 {% block content %}
     <h1>Сотрудники</h1>
     {% include 'employees/cards.html' %}
+    {% if page.has_other_pages %}
+        <nav class="pagination" aria-label="Страницы сотрудников">
+            {% if page.has_previous %}
+                <a class="secondary" href="?page={{ page.previous_page_number }}">Назад</a>
+            {% endif %}
+            <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}
+                <a class="secondary" href="?page={{ page.next_page_number }}">Вперёд</a>
+            {% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}

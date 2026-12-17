@@ -1,12 +1,38 @@
+import re
 from functools import partial
 from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils import timezone
+
+
+TESTER_TITLE = re.compile(r'\b(?:qa\b|qc\b|sdet\b|test(?:er|ing)?\b|тестиров\w*|тестер\w*)', re.IGNORECASE)
+DEVELOPER_TITLE = re.compile(
+    r'\b(?:develop\w*|programmer\w*|(?:front|back|full)[\s-]?(?:end|stack)\w*'
+    r'|разработ\w*|программист\w*|фронт[еэ]нд\w*|б[еэ]к[еэ]нд\w*|фулст[еэ]к\w*)',
+    re.IGNORECASE,
+)
+
+
+def position_group(title):
+    if TESTER_TITLE.search(title):
+        return 'tester'
+    if DEVELOPER_TITLE.search(title):
+        return 'developer'
+    return None
+
+
+def desk_coordinates(label):
+    match = re.fullmatch(r'(.*?)([0-9]+)', label.strip())
+    if match:
+        return match[1].casefold(), int(match[2])
+    return None
 
 
 class Employee(models.Model):
@@ -28,6 +54,7 @@ class Employee(models.Model):
     description = models.TextField('Описание', blank=True)
     email = models.EmailField('Рабочая почта', unique=True)
     position = models.CharField('Должность', max_length=120)
+    hired_on = models.DateField('Дата приёма на работу', null=True, blank=True)
     workplace = models.OneToOneField(
         'workplaces.Workplace',
         on_delete=models.SET_NULL,
@@ -47,6 +74,53 @@ class Employee(models.Model):
         if self.user and (self.user.first_name or self.user.last_name):
             return ' '.join(filter(None, (self.user.last_name, self.user.first_name, self.patronymic)))
         return self.full_name or (self.user.get_username() if self.user else f'Сотрудник {self.pk}')
+
+    @property
+    def tenure_days(self):
+        if self.hired_on is None:
+            return None
+        return max(0, (timezone.localdate() - self.hired_on).days)
+
+    def check_desk_neighbours(self, workplace, using):
+        group = position_group(self.position)
+        coordinates = desk_coordinates(workplace.desk_number)
+        if group is None or coordinates is None:
+            return
+        row, number = coordinates
+        neighbours = (
+            Employee.objects.using(using)
+            .filter(workplace__office__iexact=workplace.office, workplace__room__iexact=workplace.room)
+            .exclude(pk=self.pk)
+            .values_list('workplace__desk_number', 'position')
+        )
+        for label, title in neighbours:
+            other_group = position_group(title)
+            other_desk = desk_coordinates(label)
+            if other_group and other_group != group and other_desk:
+                other_row, other_number = other_desk
+                if row == other_row and abs(number - other_number) == 1:
+                    raise ValidationError(
+                        'Тестировщик и разработчик не могут занимать соседние столы. '
+                        'Конфликт со столом %(desk)s.',
+                        params={'desk': label},
+                    )
+
+    def clean(self):
+        super().clean()
+        if self.workplace_id:
+            try:
+                self.check_desk_neighbours(self.workplace, self._state.db)
+            except ValidationError as error:
+                raise ValidationError({'workplace': error}) from error
+            except ObjectDoesNotExist:
+                return
+
+    def save(self, *args, **kwargs):
+        using = kwargs.get('using') or self._state.db
+        with transaction.atomic(using=using):
+            if self.workplace_id:
+                self.check_desk_neighbours(self.workplace, using)
+            return super().save(*args, **kwargs)
 
 
 class Skill(models.Model):

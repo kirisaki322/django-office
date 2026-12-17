@@ -3,11 +3,12 @@
 {% block content %}
     <section class="intro">
         <h1>Справочник сотрудников</h1>
-        <p>Каталог команды с профессиональными навыками. После входа доступны подробные профили и фотографии сотрудников.</p>
+        <p>Каталог команды с профессиональными навыками. После входа доступны подробные профили и галереи.</p>
+        <p>Всего сотрудников <strong>{{ employee_count }}</strong></p>
         <a class="primary" href="{% url 'employee_list' %}">Все сотрудники</a>
     </section>
     <section class="section" aria-labelledby="team-heading">
-        <h2 id="team-heading">Команда</h2>
-        {% include 'employees/cards.html' %}
+        <h2 id="team-heading">Последние принятые сотрудники</h2>
+        {% include 'employees/cards.html' with empty_message='Даты приёма сотрудников пока не указаны' %}
     </section>
 {% endblock %}
