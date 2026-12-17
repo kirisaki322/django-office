@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Главная · Офис{% endblock %}
+{% block content %}
+    <section class="intro">
+        <h1>Справочник сотрудников</h1>
+        <p>Каталог команды с профессиональными навыками. После входа доступны подробные профили и фотографии сотрудников.</p>
+        <a class="primary" href="{% url 'employee_list' %}">Все сотрудники</a>
+    </section>
+    <section class="section" aria-labelledby="team-heading">
+        <h2 id="team-heading">Команда</h2>
+        {% include 'employees/cards.html' %}
+    </section>
+{% endblock %}

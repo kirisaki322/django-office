@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ employee }} · Офис{% endblock %}
+{% block content %}
+    <a class="back" href="{% url 'employee_list' %}">← К списку сотрудников</a>
+    <h1>{{ employee }}</h1>
+    <p>Пол <strong>{{ employee.get_gender_display|default:'Не указан' }}</strong></p>
+    <section class="section" aria-labelledby="skills-heading">
+        <h2 id="skills-heading">Навыки</h2>
+        {% if employee.employeeskill_set.all %}
+            <ul class="levels">
+                {% for grade in employee.employeeskill_set.all %}
+                    <li><span>{{ grade.skill }}</span><strong>{{ grade.level }} / 10</strong></li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="muted">Навыки пока не указаны</p>
+        {% endif %}
+    </section>
+    {% if employee.photos.all %}
+        <section class="section" aria-labelledby="photos-heading">
+            <h2 id="photos-heading">Фотографии</h2>
+            <div class="gallery">
+                {% for photo in employee.photos.all %}
+                    <a href="{{ photo.image.url }}">
+                        <img src="{{ photo.image.url }}" alt="{{ employee }} фото {{ photo.position }}" loading="lazy">
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

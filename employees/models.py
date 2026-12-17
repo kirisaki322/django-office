@@ -1,6 +1,12 @@
+from functools import partial
+from pathlib import Path
+from uuid import uuid4
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 
 class Employee(models.Model):
@@ -72,3 +78,29 @@ class EmployeeSkill(models.Model):
 
     def __str__(self):
         return f'{self.skill} ({self.level}/10)'
+
+
+def employee_photo_path(instance, filename):
+    return f'employees/{instance.employee_id}/{uuid4().hex}{Path(filename).suffix.lower()}'
+
+
+class EmployeePhoto(models.Model):
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name='photos', verbose_name='Сотрудник'
+    )
+    image = models.ImageField('Изображение', upload_to=employee_photo_path)
+    position = models.PositiveIntegerField('Порядковый номер', default=1, validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ('position', 'pk')
+        verbose_name = 'фотография сотрудника'
+        verbose_name_plural = 'фотографии сотрудников'
+
+    def __str__(self):
+        return f'{self.employee} · фото {self.position}'
+
+
+@receiver(post_delete, sender=EmployeePhoto)
+def delete_employee_photo_file(sender, instance, using, **kwargs):
+    if instance.image:
+        transaction.on_commit(partial(instance.image.storage.delete, instance.image.name), using=using, robust=True)

@@ -1,0 +1,16 @@
+<div class="cards">
+    {% for employee in employees %}
+        <a class="employee-card" href="{% url 'employee_detail' employee.pk %}">
+            <strong>{{ employee }}</strong>
+            <span class="skills">
+                {% for skill in employee.skills.all %}
+                    <span class="skill">{{ skill }}</span>
+                {% empty %}
+                    <span class="muted">Навыки пока не указаны</span>
+                {% endfor %}
+            </span>
+        </a>
+    {% empty %}
+        <p class="muted">Сотрудники пока не добавлены</p>
+    {% endfor %}
+</div>
