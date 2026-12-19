@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Перемещение сотрудника · Офис{% endblock %}
+{% block content %}
+    <a class="back" href="{% url 'employee_detail' employee.pk %}">← К карточке сотрудника</a>
+    <h1>Рабочее место</h1>
+    <p>{{ employee }}</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="primary">Сохранить</button>
+    </form>
+{% endblock %}

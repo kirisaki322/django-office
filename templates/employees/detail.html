@@ -9,6 +9,9 @@
     <p>Пол <strong>{{ employee.get_gender_display|default:'Не указан' }}</strong></p>
     <p>Стаж в днях <strong>{{ employee.tenure_days|default_if_none:'Не указан' }}</strong></p>
     <p>Номер стола <strong>{{ employee.workplace.desk_number|default:'Не назначен' }}</strong></p>
+    {% if can_move %}
+        <a class="secondary" href="{% url 'move_employee' employee.pk %}">Переместить за другой стол</a>
+    {% endif %}
     <section class="section" aria-labelledby="skills-heading">
         <h2 id="skills-heading">Навыки</h2>
         {% if employee.employeeskill_set.all %}

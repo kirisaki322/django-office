@@ -1,10 +1,14 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Prefetch
 from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
+from .access import can_move_employees
+from .forms import EmployeeDeskForm
 from .models import Employee, EmployeePhoto
 
 
@@ -34,7 +38,26 @@ def employee_detail(request, pk):
         'employee': employee,
         'cover': photos[0] if photos else None,
         'gallery': photos[1:],
+        'can_move': can_move_employees(request.user),
     })
+
+
+@never_cache
+@login_required
+@require_http_methods(['GET', 'POST'])
+def move_employee(request, pk):
+    if not can_move_employees(request.user):
+        raise PermissionDenied
+    employee = get_object_or_404(Employee, pk=pk)
+    form = EmployeeDeskForm(request.POST if request.method == 'POST' else None, instance=employee)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            form.save()
+        except ValidationError as error:
+            form.add_error('workplace', error)
+        else:
+            return redirect('employee_detail', pk=pk)
+    return render(request, 'employees/move.html', {'employee': employee, 'form': form})
 
 
 @never_cache
