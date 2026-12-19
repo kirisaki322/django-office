@@ -3,6 +3,9 @@ from datetime import date
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view, inline_serializer
+from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import BasePermission
@@ -31,6 +34,22 @@ class EmployeeAccess(BasePermission):
         return can_manage_employees(request.user)
 
 
+@extend_schema_view(
+    list=extend_schema(
+        summary='Каталог сотрудников',
+        auth=[],
+        parameters=[
+            OpenApiParameter('skill', str, many=True, description='Имя навыка. Можно передать несколько раз.'),
+            OpenApiParameter('min_tenure', int, description='Минимальный стаж в днях.'),
+            OpenApiParameter('max_tenure', int, description='Максимальный стаж в днях.'),
+        ],
+    ),
+    retrieve=extend_schema(summary='Карточка сотрудника'),
+    create=extend_schema(summary='Добавить сотрудника', description='Только администратор.'),
+    update=extend_schema(summary='Заменить данные сотрудника', description='Только администратор.'),
+    partial_update=extend_schema(summary='Изменить данные сотрудника', description='Только администратор.'),
+    destroy=extend_schema(summary='Удалить сотрудника', description='Только администратор.'),
+)
 class EmployeeViewSet(ModelViewSet):
     permission_classes = [EmployeeAccess]
     pagination_class = EmployeePagination
@@ -67,6 +86,15 @@ class EmployeeViewSet(ModelViewSet):
             return EmployeeMoveSerializer
         return EmployeeWriteSerializer
 
+    @extend_schema(
+        summary='Назначить или освободить стол',
+        description='Для смотрителя и администратора. Укажите null, чтобы освободить стол.',
+        request=EmployeeMoveSerializer,
+        responses=inline_serializer(
+            name='EmployeeDeskAssignment',
+            fields={'id': serializers.IntegerField(), 'workplace': serializers.IntegerField(allow_null=True)},
+        ),
+    )
     @action(detail=True, methods=['patch'], url_path='desk')
     def move(self, request, pk=None):
         employee = self.get_object()
@@ -75,6 +103,11 @@ class EmployeeViewSet(ModelViewSet):
         employee = serializer.save()
         return Response({'id': employee.pk, 'workplace': employee.workplace_id})
 
+    @extend_schema(
+        summary='Скачать фотографию сотрудника',
+        parameters=[OpenApiParameter('photo_id', int, OpenApiParameter.PATH)],
+        responses={(200, 'application/octet-stream'): OpenApiTypes.BINARY},
+    )
     @action(detail=True, methods=['get'], url_path=r'photos/(?P<photo_id>\d+)')
     def photo(self, request, pk=None, photo_id=None):
         employee = self.get_object()

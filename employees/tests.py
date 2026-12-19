@@ -102,10 +102,7 @@ class DirectoryTests(TestCase):
         response = self.client.get(reverse('employee_cover', args=[self.employee.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'image/png')
-        try:
-            self.assertEqual(b''.join(response.streaming_content), self.cover_bytes)
-        finally:
-            response.close()
+        self.assertEqual(b''.join(response.streaming_content), self.cover_bytes)
         self.assertEqual(self.client.get(reverse('employee_cover', args=[self.undated.pk])).status_code, 404)
 
     def test_login_returns_to_detail_and_provides_profile_context(self):
@@ -127,7 +124,7 @@ class DirectoryTests(TestCase):
         self.assertEqual(response.context['gallery'], [self.gallery_photo])
         private_file = self.client.get(self.gallery_photo.image.url)
         self.assertEqual(private_file.status_code, 200)
-        private_file.close()
+        self.assertTrue(b''.join(private_file.streaming_content))
 
     def test_unknown_profile_and_photo_return_404_for_authenticated_user(self):
         self.client.force_login(self.viewer)

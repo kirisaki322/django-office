@@ -111,3 +111,32 @@ class DirectoryAPITests(APITestCase):
         self.assertIn('workplace', invalid.context['form'].errors)
         valid = self.client.post(url, {'workplace': self.free_desk.pk})
         self.assertRedirects(valid, reverse('employee_detail', args=[self.employee.pk]))
+
+
+class APIInfrastructureTests(APITestCase):
+    def test_swagger_and_openapi_are_public_and_document_filters_and_jwt(self):
+        docs = self.client.get(reverse('api:swagger'))
+        self.assertContains(docs, 'swagger-ui')
+        schema = self.client.get(reverse('api:schema'), HTTP_ACCEPT='application/json').json()
+        paths = schema['paths']
+        self.assertIn('/api/token/refresh/', paths)
+        self.assertIn('/api/employees/{id}/desk/', paths)
+        self.assertEqual(schema['components']['securitySchemes']['jwtAuth']['scheme'], 'bearer')
+        parameters = {parameter['name'] for parameter in paths['/api/employees/']['get']['parameters']}
+        self.assertTrue({'skill', 'min_tenure', 'max_tenure', 'page'}.issubset(parameters))
+
+    def test_cross_origin_preflight_allows_bearer_header_without_cookie_credentials(self):
+        url = reverse('api:employee-list')
+        request = {
+            'HTTP_ORIGIN': 'https://frontend.example',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD': 'GET',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS': 'authorization',
+        }
+        response = self.client.options(url, **request)
+        self.assertEqual(response['Access-Control-Allow-Origin'], '*')
+        self.assertIn('authorization', response['Access-Control-Allow-Headers'])
+        self.assertNotIn('Access-Control-Allow-Credentials', response)
+        self.assertNotIn('Access-Control-Allow-Origin', self.client.get(reverse('home'), **request))
+
+        with self.settings(CORS_ALLOW_ALL_ORIGINS=False, CORS_ALLOWED_ORIGINS=['https://other.example']):
+            self.assertNotIn('Access-Control-Allow-Origin', self.client.options(url, **request))

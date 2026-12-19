@@ -11,6 +11,8 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
+from workplaces.models import Workplace
+
 
 TESTER_TITLE = re.compile(r'\b(?:qa\b|qc\b|sdet\b|test(?:er|ing)?\b|тестиров\w*|тестер\w*)', re.IGNORECASE)
 DEVELOPER_TITLE = re.compile(
@@ -81,15 +83,20 @@ class Employee(models.Model):
             return None
         return max(0, (timezone.localdate() - self.hired_on).days)
 
-    def check_desk_neighbours(self, workplace, using):
+    def check_desk_neighbours(self, workplace, using, *, lock=False):
         group = position_group(self.position)
         coordinates = desk_coordinates(workplace.desk_number)
         if group is None or coordinates is None:
             return
         row, number = coordinates
+        location = {'office__iexact': workplace.office, 'room__iexact': workplace.room}
+        if lock:
+            # Сериализуем назначения в одном кабинете перед чтением соседей.
+            desks = Workplace.objects.using(using).filter(**location)
+            list(desks.order_by('pk').select_for_update().values_list('pk', flat=True))
         neighbours = (
             Employee.objects.using(using)
-            .filter(workplace__office__iexact=workplace.office, workplace__room__iexact=workplace.room)
+            .filter(workplace__in=Workplace.objects.using(using).filter(**location))
             .exclude(pk=self.pk)
             .values_list('workplace__desk_number', 'position')
         )
@@ -119,7 +126,7 @@ class Employee(models.Model):
         using = kwargs.get('using') or self._state.db
         with transaction.atomic(using=using):
             if self.workplace_id:
-                self.check_desk_neighbours(self.workplace, using)
+                self.check_desk_neighbours(self.workplace, using, lock=True)
             return super().save(*args, **kwargs)
 
 

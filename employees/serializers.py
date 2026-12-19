@@ -28,7 +28,7 @@ class EmployeeCardSerializer(serializers.ModelSerializer):
         model = Employee
         fields = ['id', 'name', 'skills', 'tenure_days', 'cover']
 
-    def get_cover(self, employee):
+    def get_cover(self, employee) -> str | None:
         if employee.cover_photos:
             return reverse('employee_cover', args=[employee.pk])
         return None
@@ -51,7 +51,7 @@ class EmployeeDetailSerializer(EmployeeCardSerializer):
             'gender', 'position', 'hired_on', 'skill_levels', 'desk_number', 'gallery',
         ]
 
-    def get_gallery(self, employee):
+    def get_gallery(self, employee) -> list[dict]:
         return [
             {'position': photo.position, 'url': reverse('api:employee-photo', args=[employee.pk, photo.pk])}
             for photo in list(employee.photos.all())[1:]
